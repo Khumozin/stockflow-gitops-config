@@ -10,7 +10,7 @@ metadata:
   name: stockflow-payment-config
   namespace: stockflow
 data:
-  Aws__Region: "af-south-1"
+  Aws__Region: "eu-west-2"
   # Mock simulates payments and moves no money. Switch to Stitch only after the provider has been
   # checked against a Stitch sandbox (see docs/payments.md in the stockflow repository).
   Payments__Provider: "Mock"

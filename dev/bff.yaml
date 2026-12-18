@@ -11,7 +11,7 @@ metadata:
   namespace: stockflow
 data:
   # Public settings only. Replace the REPLACE-ME entries with the Cognito user pool id and app client id.
-  Cognito__Region: "af-south-1"
+  Cognito__Region: "eu-west-2"
   Cognito__UserPoolId: "REPLACE-ME"
   Cognito__ClientId: "REPLACE-ME"
   Services__InventoryUrl: "http://stockflow-inventory"

@@ -10,7 +10,7 @@ metadata:
   name: stockflow-inventory-config
   namespace: stockflow
 data:
-  Aws__Region: "af-south-1"
+  Aws__Region: "eu-west-2"
   S3__BucketName: "stockflow-product-images"
 ---
 apiVersion: apps/v1

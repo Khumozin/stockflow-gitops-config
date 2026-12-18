@@ -14,7 +14,7 @@ data:
   config.json: |
     {
       "APP_BFF_API_URL": "https://stockflow.khumo.cloud/api",
-      "COGNITO_DOMAIN": "https://REPLACE-ME.auth.af-south-1.amazoncognito.com",
+      "COGNITO_DOMAIN": "https://REPLACE-ME.auth.eu-west-2.amazoncognito.com",
       "COGNITO_CLIENT_ID": "REPLACE-ME",
       "COGNITO_REDIRECT_URI": "https://stockflow.khumo.cloud/auth/callback",
       "COGNITO_LOGOUT_URI": "https://stockflow.khumo.cloud/login"
