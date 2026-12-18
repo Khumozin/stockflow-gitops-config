@@ -52,7 +52,7 @@ spec:
       containers:
         - name: stockflow-payment
           # The tag is rewritten on every release. Never use "latest".
-          image: khumo/stockflow-payment:v1.0.0
+          image: khumo/stockflow-payment:v1.0.2
           ports:
             - containerPort: 8080
           envFrom:
