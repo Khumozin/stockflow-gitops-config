@@ -10,12 +10,12 @@ metadata:
   name: stockflow-web-config
   namespace: stockflow
 data:
-  # Public values only. Replace the REPLACE-ME entries with the Cognito domain and app client id.
+  # Public values only. Cognito domain and app client id from `terraform output`.
   config.json: |
     {
       "APP_BFF_API_URL": "https://stockflow.khumo.cloud/api",
-      "COGNITO_DOMAIN": "https://REPLACE-ME.auth.eu-west-2.amazoncognito.com",
-      "COGNITO_CLIENT_ID": "REPLACE-ME",
+      "COGNITO_DOMAIN": "https://stockflow-dev-7k3q.auth.eu-west-2.amazoncognito.com",
+      "COGNITO_CLIENT_ID": "42ceou8205bnhqe687acqdop38",
       "COGNITO_REDIRECT_URI": "https://stockflow.khumo.cloud/auth/callback",
       "COGNITO_LOGOUT_URI": "https://stockflow.khumo.cloud/login"
     }

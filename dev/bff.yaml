@@ -10,10 +10,10 @@ metadata:
   name: stockflow-bff-config
   namespace: stockflow
 data:
-  # Public settings only. Replace the REPLACE-ME entries with the Cognito user pool id and app client id.
+  # Public settings only. Cognito user pool id and app client id from `terraform output`.
   Cognito__Region: "eu-west-2"
-  Cognito__UserPoolId: "REPLACE-ME"
-  Cognito__ClientId: "REPLACE-ME"
+  Cognito__UserPoolId: "eu-west-2_wZeZ9Awrb"
+  Cognito__ClientId: "42ceou8205bnhqe687acqdop38"
   Services__InventoryUrl: "http://stockflow-inventory"
   Services__PaymentUrl: "http://stockflow-payment"
   Cors__AllowedOrigins__0: "https://stockflow.khumo.cloud"
