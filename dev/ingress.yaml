@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stockflow
+  namespace: stockflow
+  annotations:
+    cert-manager.io/cluster-issuer: cloudflare-clusterissuer
+    argocd.argoproj.io/sync-wave: "1"
+  # Add spec.ingressClassName here if your cluster has no default ingress class.
+spec:
+  tls:
+    - hosts:
+        - stockflow.khumo.cloud
+      secretName: stockflow-certificate-secret
+  rules:
+    - host: stockflow.khumo.cloud
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: stockflow-bff
+                port:
+                  number: 80
+          # Stitch calls this directly. The Payment service verifies the signature itself.
+          - path: /webhooks/stitch
+            pathType: Prefix
+            backend:
+              service:
+                name: stockflow-payment
+                port:
+                  number: 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: stockflow-web
+                port:
+                  number: 80

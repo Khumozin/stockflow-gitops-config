@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stockflow-web-sa
+  namespace: stockflow
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stockflow-web-config
+  namespace: stockflow
+data:
+  # Public values only. Replace the REPLACE-ME entries with the Cognito domain and app client id.
+  config.json: |
+    {
+      "APP_BFF_API_URL": "https://stockflow.khumo.cloud/api",
+      "COGNITO_DOMAIN": "https://REPLACE-ME.auth.af-south-1.amazoncognito.com",
+      "COGNITO_CLIENT_ID": "REPLACE-ME",
+      "COGNITO_REDIRECT_URI": "https://stockflow.khumo.cloud/auth/callback",
+      "COGNITO_LOGOUT_URI": "https://stockflow.khumo.cloud/login"
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stockflow-web
+  namespace: stockflow
+  labels:
+    app: stockflow-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stockflow-web
+  template:
+    metadata:
+      labels:
+        app: stockflow-web
+    spec:
+      serviceAccountName: stockflow-web-sa
+      containers:
+        - name: stockflow-web
+          # The tag is rewritten on every release. Never use "latest".
+          image: khumo/stockflow-web:v1.0.0
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /usr/share/nginx/html/config.json
+              subPath: config.json
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: stockflow-web-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stockflow-web
+  namespace: stockflow
+  labels:
+    app: stockflow-web
+spec:
+  selector:
+    app: stockflow-web
+  ports:
+    - port: 80
+      targetPort: 8080

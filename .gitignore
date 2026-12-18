@@ -1,0 +1,3 @@
+# Never commit secrets. Vault holds them.
+*.Secrets.json
+.env

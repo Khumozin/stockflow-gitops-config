@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stockflow-payment-sa
+  namespace: stockflow
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stockflow-payment-config
+  namespace: stockflow
+data:
+  Aws__Region: "af-south-1"
+  # Mock simulates payments and moves no money. Switch to Stitch only after the provider has been
+  # checked against a Stitch sandbox (see docs/payments.md in the stockflow repository).
+  Payments__Provider: "Mock"
+  Payments__Stitch__RedirectUri: "https://stockflow.khumo.cloud/payments"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stockflow-payment
+  namespace: stockflow
+  labels:
+    app: stockflow-payment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stockflow-payment
+  template:
+    metadata:
+      labels:
+        app: stockflow-payment
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/agent-inject-status: "update"
+        vault.hashicorp.com/role: "stockflow-payment-role"
+        vault.hashicorp.com/agent-inject-secret-appsettings.Secrets.json: "secret/data/stockflow/payment"
+        vault.hashicorp.com/agent-inject-template-appsettings.Secrets.json: |
+          {{- with secret "secret/data/stockflow/payment" -}}
+          { "Aws": { "AccessKeyId": "{{ .Data.data.accessKeyId }}", "SecretAccessKey": "{{ .Data.data.secretAccessKey }}" },
+            "Internal": { "SigningKey": "{{ .Data.data.signingKey }}" },
+            "Payments": { "Stitch": {
+              "ClientId": "{{ .Data.data.stitchClientId }}",
+              "ClientSecret": "{{ .Data.data.stitchClientSecret }}",
+              "WebhookSecret": "{{ .Data.data.stitchWebhookSecret }}",
+              "Beneficiary": { "Name": "{{ .Data.data.beneficiaryName }}", "BankId": "{{ .Data.data.beneficiaryBankId }}", "AccountNumber": "{{ .Data.data.beneficiaryAccountNumber }}" } } } }
+          {{- end -}}
+    spec:
+      serviceAccountName: stockflow-payment-sa
+      containers:
+        - name: stockflow-payment
+          # The tag is rewritten on every release. Never use "latest".
+          image: khumo/stockflow-payment:v1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: stockflow-payment-config
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stockflow-payment
+  namespace: stockflow
+  labels:
+    app: stockflow-payment
+spec:
+  selector:
+    app: stockflow-payment
+  ports:
+    - port: 80
+      targetPort: 8080

@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stockflow-bff-sa
+  namespace: stockflow
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stockflow-bff-config
+  namespace: stockflow
+data:
+  # Public settings only. Replace the REPLACE-ME entries with the Cognito user pool id and app client id.
+  Cognito__Region: "af-south-1"
+  Cognito__UserPoolId: "REPLACE-ME"
+  Cognito__ClientId: "REPLACE-ME"
+  Services__InventoryUrl: "http://stockflow-inventory"
+  Services__PaymentUrl: "http://stockflow-payment"
+  Cors__AllowedOrigins__0: "https://stockflow.khumo.cloud"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stockflow-bff
+  namespace: stockflow
+  labels:
+    app: stockflow-bff
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stockflow-bff
+  template:
+    metadata:
+      labels:
+        app: stockflow-bff
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/agent-inject-status: "update"
+        vault.hashicorp.com/role: "stockflow-bff-role"
+        vault.hashicorp.com/agent-inject-secret-appsettings.Secrets.json: "secret/data/stockflow/bff"
+        vault.hashicorp.com/agent-inject-template-appsettings.Secrets.json: |
+          {{- with secret "secret/data/stockflow/bff" -}}
+          { "Internal": { "SigningKey": "{{ .Data.data.signingKey }}" } }
+          {{- end -}}
+    spec:
+      serviceAccountName: stockflow-bff-sa
+      containers:
+        - name: stockflow-bff
+          # The tag is rewritten on every release. Never use "latest".
+          image: khumo/stockflow-bff:v1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: stockflow-bff-config
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stockflow-bff
+  namespace: stockflow
+  labels:
+    app: stockflow-bff
+spec:
+  selector:
+    app: stockflow-bff
+  ports:
+    - port: 80
+      targetPort: 8080

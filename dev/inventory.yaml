@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stockflow-inventory-sa
+  namespace: stockflow
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stockflow-inventory-config
+  namespace: stockflow
+data:
+  Aws__Region: "af-south-1"
+  S3__BucketName: "stockflow-product-images"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stockflow-inventory
+  namespace: stockflow
+  labels:
+    app: stockflow-inventory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stockflow-inventory
+  template:
+    metadata:
+      labels:
+        app: stockflow-inventory
+      annotations:
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/agent-inject-status: "update"
+        vault.hashicorp.com/role: "stockflow-inventory-role"
+        vault.hashicorp.com/agent-inject-secret-appsettings.Secrets.json: "secret/data/stockflow/inventory"
+        vault.hashicorp.com/agent-inject-template-appsettings.Secrets.json: |
+          {{- with secret "secret/data/stockflow/inventory" -}}
+          { "Aws": { "AccessKeyId": "{{ .Data.data.accessKeyId }}", "SecretAccessKey": "{{ .Data.data.secretAccessKey }}" },
+            "Internal": { "SigningKey": "{{ .Data.data.signingKey }}" } }
+          {{- end -}}
+    spec:
+      serviceAccountName: stockflow-inventory-sa
+      containers:
+        - name: stockflow-inventory
+          # The tag is rewritten on every release. Never use "latest".
+          image: khumo/stockflow-inventory:v1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: stockflow-inventory-config
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stockflow-inventory
+  namespace: stockflow
+  labels:
+    app: stockflow-inventory
+spec:
+  selector:
+    app: stockflow-inventory
+  ports:
+    - port: 80
+      targetPort: 8080
