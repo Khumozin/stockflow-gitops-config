@@ -11,7 +11,7 @@ metadata:
   namespace: stockflow
 data:
   Aws__Region: "eu-west-2"
-  S3__BucketName: "stockflow-product-images"
+  S3__BucketName: "stockflow-product-images-7k3q"
 ---
 apiVersion: apps/v1
 kind: Deployment
