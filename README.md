@@ -28,8 +28,17 @@ Traffic: `https://stockflow.khumo.cloud` serves `/api` from the BFF, `/webhooks/
 
 ## Before the first sync
 
-1. **Fill in the Cognito values.** `REPLACE-ME` appears in `dev/web.yaml` (Cognito domain and app client id) and `dev/bff.yaml` (user pool id and app client id). They are public values, so they belong in Git. Add `https://stockflow.khumo.cloud/auth/callback` and `/login` to the app client's callback and logout URLs.
-2. **Create the AWS pieces** (tables, bucket, one IAM user per service) from `infrastructure/aws/` in the stockflow repository.
+1. **Create the AWS resources with Terraform** (`infrastructure/terraform` in the stockflow repository, see its README). It creates the Cognito pool, groups, app client and domain, the four DynamoDB tables, the images bucket and one IAM user per service. Keep the default `web_origins` (`https://stockflow.khumo.cloud`) so the Cognito callback and logout URLs and the bucket CORS are already right.
+2. **Fill in the Cognito values from `terraform output`.** Each `REPLACE-ME` in this repository maps to one output. They are public values, so they belong in Git.
+
+   | Where | Value | Terraform output |
+   | --- | --- | --- |
+   | `dev/web.yaml` | `COGNITO_DOMAIN` | `cognito_domain` |
+   | `dev/web.yaml` | `COGNITO_CLIENT_ID` | `cognito_client_id` |
+   | `dev/bff.yaml` | `Cognito__UserPoolId` | `cognito_user_pool_id` |
+   | `dev/bff.yaml` | `Cognito__ClientId` | `cognito_client_id` |
+
+   `S3__BucketName` in `dev/inventory.yaml` should equal the `images_bucket` output (it is `stockflow-product-images` unless you changed it). Also create the first user and add them to a group (commands in the Terraform README); nobody can sign in until you do.
 3. **Set up Vault** (below).
 4. **Make sure images exist.** `v1.0.0` is a placeholder for the first release. Pods stay in `ImagePullBackOff` until the stockflow release workflow has published that tag, or until you change the tag to one that exists.
 5. Check the cluster has an ingress class (or add `ingressClassName` to `dev/ingress.yaml`), cert-manager and the `cloudflare-clusterissuer` ClusterIssuer, the Vault agent injector, and a Cloudflare DNS record for `stockflow.khumo.cloud`.
@@ -56,7 +65,11 @@ EOF
 done
 ```
 
-Store the secrets. Replace the placeholders; never commit real values or paste them into shell history on a shared machine.
+Store the secrets. Terraform deliberately does not create IAM access keys (they would be written to its state file), so create one per service now and put it straight into Vault. Never commit real values or paste them into shell history on a shared machine.
+
+```sh
+aws iam create-access-key --user-name stockflow-inventory   # also: stockflow-payment
+```
 
 ```sh
 # One signing key for all three, at least 32 characters. Generate it once.
