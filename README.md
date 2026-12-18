@@ -79,7 +79,7 @@ vault kv put secret/stockflow/payment   signingKey="$KEY" \
 
 ## Releasing and rolling back
 
-The image tag appears once per Deployment. To release version `1.4.0` by hand:
+The image tag appears once per Deployment. To set version `1.4.0` by hand (same command the workflow runs, checked with yq v4):
 
 ```sh
 for svc in web bff inventory payment; do
@@ -88,7 +88,7 @@ done
 git commit -am "chore(release): stockflow v1.4.0" && git push
 ```
 
-Argo CD syncs from `main` (automated, with self-heal and prune). **Rollback** is `git revert` of that commit. The stockflow release workflow does not push here yet; adding that job needs a `GITOPS_TOKEN` secret with write access to this repository.
+Argo CD syncs from `main` (automated, with self-heal and prune). **Rollback** is `git revert` of that commit. The stockflow release workflow's `update-gitops` job does exactly this after each release, using a `GITOPS_TOKEN` secret (a token with Contents read and write on this repository). Do it by hand only to deploy something that was not released.
 
 ## Switching payments to Stitch
 
